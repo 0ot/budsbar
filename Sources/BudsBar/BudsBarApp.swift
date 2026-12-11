@@ -1,6 +1,7 @@
 // BudsBar — application entry point
 // SPDX-License-Identifier: MIT
 
+import AppKit
 import SwiftUI
 import BudsCore
 import BudsUI
@@ -26,30 +27,19 @@ struct BudsBarApp: App {
 }
 
 /// The menu bar glyph: an earbud with a live battery readout.
+///
+/// Drawn as a template image, because the menu bar shows custom SwiftUI
+/// shapes as an empty item.
 struct MenuBarLabel: View {
     let state: DeviceState
     let link: LinkState
 
     var body: some View {
-        Group {
-            if let level = state.battery.lowest {
-                HStack(spacing: 2) {
-                    bud
-                    Text("\(level)")
-                        .font(.system(size: 11, weight: .medium))
-                        .monospacedDigit()
-                }
-            } else {
-                bud
-            }
-        }
+        Image(nsImage: MenuBarGlyph.image(
+            filled: link == .connected,
+            level: link == .connected ? state.battery.lowest : nil
+        ))
         .accessibilityLabel(accessibilityLabel)
-    }
-
-    /// The bud itself: solid while noise cancelling, an outline otherwise.
-    private var bud: some View {
-        EarbudIcon(filled: link == .connected && state.noiseMode == .cancellation)
-            .frame(width: 15, height: 15)
     }
 
     private var accessibilityLabel: String {
@@ -57,8 +47,10 @@ struct MenuBarLabel: View {
         case .connecting:
             return "BudsBar, connecting"
         case .connected:
-            let mode = state.noiseMode == .cancellation ? "noise cancelling" : "noise off"
-            return "BudsBar, \(mode)"
+            if let level = state.battery.lowest {
+                return "BudsBar, connected, battery \(level) percent"
+            }
+            return "BudsBar, connected"
         default:
             return "BudsBar"
         }

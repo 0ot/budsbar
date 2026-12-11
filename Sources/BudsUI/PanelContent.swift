@@ -23,7 +23,7 @@ public struct PanelContent<Model: BudsViewModel>: View {
             }
             if controller.state.isIdentified {
                 batterySection
-                noiseSection
+                // FreeClip 2: open-ear, no noise cancelling or awareness.
                 soundSection
                 gestureSection
                 deviceSection
@@ -148,14 +148,16 @@ public struct PanelContent<Model: BudsViewModel>: View {
                     Task { await controller.setTripleTap(side: side, action: value) }
                 }
 
-                GestureRow(
-                    title: "Hold",
-                    left: controller.state.gestures.holdLeft,
-                    right: controller.state.gestures.holdRight,
-                    options: controller.state.gestures.availableHoldActions,
-                    titleFor: { HoldAction.title(for: $0) }
-                ) { side, value in
-                    Task { await controller.setLongTap(side: side, action: value) }
+                if !controller.state.gestures.availableHoldActions.isEmpty {
+                    GestureRow(
+                        title: "Hold",
+                        left: controller.state.gestures.holdLeft,
+                        right: controller.state.gestures.holdRight,
+                        options: controller.state.gestures.availableHoldActions,
+                        titleFor: { HoldAction.title(for: $0) }
+                    ) { side, value in
+                        Task { await controller.setLongTap(side: side, action: value) }
+                    }
                 }
             }
         }

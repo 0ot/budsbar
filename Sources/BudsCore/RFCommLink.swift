@@ -93,7 +93,8 @@ public final class RFCommLink {
         }
         let candidates = paired.filter { device in
             let name = (device.name ?? "").lowercased()
-            return name.contains("huawei") && (name.contains("freebuds") || name.contains("free clip"))
+            return name.contains("huawei")
+                && (name.contains("freebuds") || name.contains("free clip") || name.contains("freeclip"))
         }
         if candidates.count == 1, let match = candidates.first {
             return .success(match)

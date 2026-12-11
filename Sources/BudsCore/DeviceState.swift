@@ -59,6 +59,7 @@ public struct DeviceIdentity: Equatable, Sendable {
         case "BTFT0006": "HUAWEI FreeBuds 3i"
         case "BTFT0007": "HUAWEI FreeBuds 4"
         case "BTFT0008": "HUAWEI FreeClip"
+        case "BTFT0027": "HUAWEI FreeClip 2"
         case .some(let code): "Huawei Earbuds (\(code))"
         case nil: "Huawei Earbuds"
         }
