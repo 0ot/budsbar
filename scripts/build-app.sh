@@ -38,16 +38,26 @@ else
 	echo "==> SDK: toolchain default"
 fi
 
+# The architecture to build for. Unset builds for the machine's own chip.
+# `BUDSBAR_ARCH=arm64` builds an Apple Silicon app, also on an Intel Mac.
+ARCH_ARGS=()
+if [[ -n "${BUDSBAR_ARCH:-}" ]]; then
+	ARCH_ARGS=(--arch "$BUDSBAR_ARCH")
+	echo "==> Arch: $BUDSBAR_ARCH"
+fi
+
 # The `${arr[@]+...}` form keeps `set -u` happy when the array is empty —
 # plain "${arr[@]}" is an unbound-variable error in bash 3.2.
 echo "==> Building ($CONFIG)"
-swift build -c "$CONFIG" ${SDK_ARGS[@]+"${SDK_ARGS[@]}"} --product "$APP_NAME"
+swift build -c "$CONFIG" ${SDK_ARGS[@]+"${SDK_ARGS[@]}"} ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} --product "$APP_NAME"
 
-BIN="$(swift build -c "$CONFIG" ${SDK_ARGS[@]+"${SDK_ARGS[@]}"} --show-bin-path)/$APP_NAME"
+BIN="$(swift build -c "$CONFIG" ${SDK_ARGS[@]+"${SDK_ARGS[@]}"} ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} --show-bin-path)/$APP_NAME"
 if [[ ! -x "$BIN" ]]; then
 	echo "error: binary not found at $BIN" >&2
 	exit 1
 fi
+
+echo "==> Binary architectures: $(lipo -archs "$BIN")"
 
 echo "==> Assembling $APP"
 rm -rf "$APP"

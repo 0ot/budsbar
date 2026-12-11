@@ -16,7 +16,9 @@ jobs:
       matrix:
         # macos-14 отменяется GitHub без запуска шагов (образ раннера недоступен),
         # из-за чего bundle и release не запускались вовсе.
-        os: [macos-15]
+        # Apple Silicon runners are often out of capacity; the Intel ones
+        # are not. The app itself is still built for Apple Silicon below.
+        os: [macos-15-intel]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,7 +43,7 @@ jobs:
 
   bundle:
     name: Assemble app bundle
-    runs-on: macos-15
+    runs-on: macos-15-intel
     needs: test
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +51,8 @@ jobs:
           fetch-depth: 0
 
       - name: Build the .app
+        env:
+          BUDSBAR_ARCH: arm64
         run: ./scripts/build-app.sh
 
       - name: Package
@@ -67,7 +71,7 @@ jobs:
     name: Publish release
     needs: bundle
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-15
+    runs-on: macos-15-intel
     permissions:
       contents: write
     steps:
