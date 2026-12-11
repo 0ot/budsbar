@@ -71,6 +71,7 @@ public enum CancellationLevel: Int, Sendable, CaseIterable, Identifiable {
 /// device rather than by a hardcoded list.
 public enum EqualizerPreset: Int, Sendable, CaseIterable, Identifiable {
     case defaultFlat = 0
+    case standard = 1
     case bass = 2
     case treble = 3
     case voices = 9
@@ -80,6 +81,7 @@ public enum EqualizerPreset: Int, Sendable, CaseIterable, Identifiable {
     public var title: String {
         switch self {
         case .defaultFlat: "Flat"
+        case .standard: "Default"
         case .bass: "Bass"
         case .treble: "Treble"
         case .voices: "Voices"
@@ -155,6 +157,37 @@ public enum HoldAction: Int, Sendable, CaseIterable, Identifiable {
     public static func title(for id: Int) -> String {
         HoldAction(rawValue: id)?.title ?? "Action \(id)"
     }
+}
+
+/// Swipe gesture action codes (FreeClip 2). The device stores -1 for "off",
+/// which arrives as the byte 0xFF.
+public enum SwipeAction: Int, Sendable, CaseIterable, Identifiable {
+    case changeVolume = 0
+    case disabled = 255
+
+    public var id: Int { rawValue }
+
+    public var title: String {
+        switch self {
+        case .changeVolume: "Change Volume"
+        case .disabled: "Do Nothing"
+        }
+    }
+
+    public static func title(for id: Int) -> String {
+        SwipeAction(rawValue: id)?.title ?? "Action \(id)"
+    }
+}
+
+/// Hold actions the FreeClip 2 accepts. It does not advertise them, so the
+/// list comes from the protocol notes of the OpenFreebuds project.
+public enum FreeClipHold {
+    public static let options: [Int] = [
+        HoldAction.assistant.rawValue,
+        HoldAction.volumeUp.rawValue,
+        HoldAction.volumeDown.rawValue,
+        HoldAction.disabled.rawValue,
+    ]
 }
 
 /// Noise-mode cycling options, stored separately from the hold action.
@@ -244,9 +277,9 @@ public enum ProtocolCatalogue {
         ReadRequest(Command.soundQuality, [1, 2]),
         ReadRequest(Command.doubleTap, [1, 2, 3, 4]),
         ReadRequest(Command.tripleTap, [1, 2, 3, 4]),
-        ReadRequest(Command.longTap, [1, 2, 3, 4]),
+        ReadRequest(Command.longTap, [1, 2]),
         ReadRequest(Command.noiseCycle, [1, 2, 3]),
-        ReadRequest(Command.swipe, [1, 2, 3]),
+        ReadRequest(Command.swipe, [1, 2]),
         ReadRequest(Command.autoPause, [1, 2]),
         ReadRequest(Command.dualConnect, [1, 2]),
     ]
@@ -295,6 +328,12 @@ public enum ProtocolCatalogue {
 
     public static func setLongTap(side: EarbudSide, action: Int) -> WriteRequest {
         WriteRequest(Command.setLongTap, [side.rawValue: [UInt8(clamping: action)]])
+    }
+
+    /// The swipe action is written to both fields, as the device expects.
+    public static func setSwipe(_ action: Int) -> WriteRequest {
+        let value = UInt8(clamping: action)
+        return WriteRequest(Command.setSwipe, [Tag.left: [value], Tag.right: [value]])
     }
 
     public static func setAutoPause(_ enabled: Bool) -> WriteRequest {

@@ -58,6 +58,7 @@ final class PreviewController: ObservableObject, BudsViewModel {
         return true
     }
     func setAutoPause(_ enabled: Bool) async -> Bool { state.autoPauseEnabled = enabled; return true }
+    func setSwipe(_ action: Int) async -> Bool { state.swipeAction = action; return true }
 }
 
 @MainActor

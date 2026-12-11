@@ -148,16 +148,32 @@ public struct PanelContent<Model: BudsViewModel>: View {
                     Task { await controller.setTripleTap(side: side, action: value) }
                 }
 
-                if !controller.state.gestures.availableHoldActions.isEmpty {
-                    GestureRow(
+                // FreeClip 2: the earbuds fit either ear, so hold is one
+                // setting, stored in the left field.
+                if let hold = controller.state.gestures.holdLeft {
+                    SingleChoiceRow(
                         title: "Hold",
-                        left: controller.state.gestures.holdLeft,
-                        right: controller.state.gestures.holdRight,
-                        options: controller.state.gestures.availableHoldActions,
+                        value: hold,
+                        options: holdOptions(current: hold),
                         titleFor: { HoldAction.title(for: $0) }
-                    ) { side, value in
-                        Task { await controller.setLongTap(side: side, action: value) }
+                    ) { value in
+                        Task { await controller.setLongTap(side: .left, action: value) }
                     }
+                }
+
+                if let swipe = controller.state.swipeAction {
+                    SingleChoiceRow(
+                        title: "Swipe",
+                        value: swipe,
+                        options: SwipeAction.allCases.map(\.rawValue),
+                        titleFor: { SwipeAction.title(for: $0) }
+                    ) { value in
+                        Task { await controller.setSwipe(value) }
+                    }
+                }
+
+                if controller.state.autoPauseEnabled != nil {
+                    BudsSwitch(isOn: autoPauseBinding, label: "Pause When Removed")
                 }
             }
         }
@@ -222,7 +238,7 @@ public struct PanelContent<Model: BudsViewModel>: View {
 
     private var equalizerPresets: [Int] {
         let available = controller.state.availableEqualizerPresets
-        guard !available.isEmpty else { return [0, 2, 3, 9] }
+        guard !available.isEmpty else { return [1, 2, 3, 9] }
         return available
     }
 
@@ -244,6 +260,22 @@ public struct PanelContent<Model: BudsViewModel>: View {
         Binding(
             get: { controller.state.equalizerPreset ?? 0 },
             set: { preset in Task { await controller.setEqualizer(preset) } }
+        )
+    }
+
+    /// Hold actions: the advertised ones, or the FreeClip 2 set when the
+    /// earbuds advertise none. The current value is always kept.
+    private func holdOptions(current: Int) -> [Int] {
+        let advertised = controller.state.gestures.availableHoldActions
+        var options = advertised.isEmpty ? FreeClipHold.options : advertised
+        if !options.contains(current) { options.append(current) }
+        return options
+    }
+
+    private var autoPauseBinding: Binding<Bool> {
+        Binding(
+            get: { controller.state.autoPauseEnabled ?? false },
+            set: { enabled in Task { await controller.setAutoPause(enabled) } }
         )
     }
 
@@ -269,3 +301,27 @@ public struct PanelContent<Model: BudsViewModel>: View {
     }
 }
 
+/// A titled picker for a setting that is not split per earbud.
+private struct SingleChoiceRow: View {
+    let title: String
+    let value: Int
+    let options: [Int]
+    let titleFor: (Int) -> String
+    let onChange: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            ValueMenu(
+                options: options.map { ChoiceOption(value: $0, title: titleFor($0)) },
+                selection: Binding(
+                    get: { value },
+                    set: { onChange($0) }
+                ),
+                label: title
+            )
+        }
+    }
+}

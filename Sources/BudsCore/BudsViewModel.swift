@@ -43,4 +43,6 @@ public protocol BudsViewModel: ObservableObject {
     func setLongTap(side: EarbudSide, action: Int) async -> Bool
     @discardableResult
     func setAutoPause(_ enabled: Bool) async -> Bool
+    @discardableResult
+    func setSwipe(_ action: Int) async -> Bool
 }

@@ -124,6 +124,8 @@ public struct DeviceState: Equatable, Sendable {
 
     public var gestures = GestureSettings()
     public var autoPauseEnabled: Bool?
+    /// Swipe gesture action, if the earbuds have one.
+    public var swipeAction: Int?
     public var dualConnectEnabled: Bool?
 
     /// True once the device answered at least one query.

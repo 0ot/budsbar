@@ -261,6 +261,9 @@ public final class DeviceController: ObservableObject, BudsViewModel {
         case Command.setAutoPause:
             guard let wanted = request.fields[Tag.left]?.first else { return false }
             return frame.byte(Tag.left) == wanted
+        case Command.setSwipe:
+            guard let wanted = request.fields[Tag.left]?.first else { return false }
+            return frame.byte(Tag.left) == wanted
         default:
             return true
         }
@@ -302,6 +305,8 @@ public final class DeviceController: ObservableObject, BudsViewModel {
             state.gestures.noiseCycleRight = frame.byte(Tag.right).map(Int.init)
         case Command.autoPause:
             state.autoPauseEnabled = frame.byte(Tag.left).map { $0 == 1 }
+        case Command.swipe:
+            state.swipeAction = frame.byte(Tag.left).map(Int.init)
         case Command.dualConnect:
             state.dualConnectEnabled = frame.byte(Tag.left).map { $0 == 1 }
         default:
@@ -388,7 +393,13 @@ public final class DeviceController: ObservableObject, BudsViewModel {
     @discardableResult
     public func setLongTap(side: EarbudSide, action: Int) async -> Bool {
         await apply(ProtocolCatalogue.setLongTap(side: side, action: action),
-                    verify: ReadRequest(Command.longTap, [1, 2, 3, 4]))
+                    verify: ReadRequest(Command.longTap, [1, 2]))
+    }
+
+    @discardableResult
+    public func setSwipe(_ action: Int) async -> Bool {
+        await apply(ProtocolCatalogue.setSwipe(action),
+                    verify: ReadRequest(Command.swipe, [1, 2]))
     }
 
     @discardableResult
